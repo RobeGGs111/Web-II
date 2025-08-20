@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD Productos</title>
+    <style>
+        :root {
+    --color-bg: #f4f6fa;
+    --color-text: #2e2e3a;
+    --color-card: #ffffff;
+
+    --color-primary: #6c63ff;
+    --color-primary-hover: #574fd6;
+
+    --color-secondary: #00bcd4;
+    --color-secondary-hover: #0097a7;
+
+    --color-danger: #ff5252;
+    --color-danger-hover: #e53935;
+
+    --color-accent: #ffb300;
+  }
+
+  body.dark {
+    --color-bg: #1c1c28;
+    --color-text: #f5f5f7;
+    --color-card: #2a2a3c;
+  }
+
+  body {
+    font-family: "Segoe UI", sans-serif;
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    transition: background 0.3s, color 0.3s;
+  }
+
+  header {
+    background: var(--color-card);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 25px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 22px;
+    color: var(--color-primary);
+  }
+
+  header button {
+    background: var(--color-primary);
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  header button:hover {
+    background: var(--color-primary-hover);
+  }
+
+  .layout {
+    display: flex;
+    min-height: calc(100vh - 60px);
+  }
+
+  aside {
+    width: 300px;
+    background: var(--color-card);
+    padding: 20px;
+    border-right: 1px solid #ddd;
+    box-shadow: 2px 0 6px rgba(0,0,0,0.05);
+  }
+
+  main {
+    flex: 1;
+    padding: 25px;
+  }
+
+  h2 {
+    margin-top: 0;
+    font-size: 18px;
+    border-bottom: 2px solid var(--color-primary);
+    padding-bottom: 5px;
+  }
+
+  .form-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  input, button {
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 5px rgba(108, 99, 255, 0.5);
+  }
+
+  aside button {
+    background: var(--color-primary);
+    color: white;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+  }
+
+  aside button:hover {
+    background: var(--color-primary-hover);
+    transform: scale(1.03);
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    background: var(--color-card);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    transition: background 0.3s;
+  }
+
+  th, td {
+    border: 1px solid #eee;
+    padding: 12px;
+    text-align: left;
+  }
+
+  th {
+    background-color: var(--color-primary);
+    color: white;
+    font-weight: normal;
+    letter-spacing: 0.5px;
+  }
+
+  tbody tr:hover {
+    background: rgba(108, 99, 255, 0.08);
+    transition: background 0.2s;
+  }
+
+  td button {
+    margin-right: 5px;
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    border: none;
+    color: white;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+
+  td button:hover { transform: scale(1.05); }
+
+  td button:first-child { background: var(--color-secondary); }
+  td button:first-child:hover { background: var(--color-secondary-hover); }
+
+  td button:last-child { background: var(--color-danger); }
+  td button:last-child:hover { background: var(--color-danger-hover); }
+
+  .fade-in { animation: fadeIn 0.4s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+    </style>
+</head>
+<body>
+<h1>CRUD de Productos</h1>
+
+<h2>Agregar/Actualizar Producto</h2>
+<input type="hidden" id="productoId">
+<input type="text" id="nombre" placeholder="Nombre">
+<input type="number" id="precio" placeholder="Precio">
+<input type="number" id="stock" placeholder="Stock">
+<button onclick="guardarProducto()">Guardar</button>
+
+<h2>Lista de Productos</h2>
+<table>
+    <thead>
+    <tr><th>ID</th><th>Nombre</th><th>Precio</th><th>Stock</th><th>Acciones</th></tr>
+    </thead>
+    <tbody id="tablaProductos"></tbody>
+</table>
+
+<script>
+    const apiUrl = "/productos";
+
+    async function cargarProductos() {
+        try {
+            const res = await fetch(apiUrl);
+            if (!res.ok) throw new Error(await res.text());
+            const productos = await res.json();
+            const tbody = document.getElementById("tablaProductos");
+            tbody.innerHTML = "";
+            productos.forEach(p => {
+                tbody.innerHTML += `<tr>
+                    <td>${p.id}</td>
+                    <td>${p.nombre}</td>
+                    <td>${p.precio}</td>
+                    <td>${p.stock}</td>
+                    <td>
+                        <button onclick="editarProducto(${p.id},'${p.nombre}',${p.precio},${p.stock})">Editar</button>
+                        <button onclick="eliminarProducto(${p.id})">Eliminar</button>
+                    </td>
+                </tr>`;
+            });
+        } catch(err) {
+            console.error("Error al cargar productos:", err);
+        }
+    }
+
+    function editarProducto(id, nombre, precio, stock) {
+        document.getElementById("productoId").value = id;
+        document.getElementById("nombre").value = nombre;
+        document.getElementById("precio").value = precio;
+        document.getElementById("stock").value = stock;
+    }
+
+    async function guardarProducto() {
+        const id = document.getElementById("productoId").value;
+        const nombre = document.getElementById("nombre").value;
+        const precio = parseFloat(document.getElementById("precio").value);
+        const stock = parseInt(document.getElementById("stock").value);
+
+        if (!nombre || isNaN(precio) || isNaN(stock)) {
+            alert("Completa todos los campos correctamente");
+            return;
+        }
+
+        const producto = { nombre, precio, stock };
+
+        let res;
+        if (id) {
+            // Si hay ID, hacemos PUT para actualizar
+            res = await fetch(`/productos/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(producto)
+            });
+        } else {
+            // Si no hay ID, hacemos POST para crear
+            res = await fetch("/productos", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(producto)
+            });
+        }
+
+        if (!res.ok) {
+            const error = await res.text();
+            alert("Error al guardar producto: " + error);
+            return;
+        }
+
+        // Limpiar formulario
+        document.getElementById("productoId").value = "";
+        document.getElementById("nombre").value = "";
+        document.getElementById("precio").value = "";
+        document.getElementById("stock").value = "";
+
+        cargarProductos(); // recarga la tabla
+    }
+
+
+
+    async function eliminarProducto(id) {
+        if(confirm("¿Eliminar este producto?")) {
+            try {
+                const res = await fetch(`${apiUrl}/${id}`, { method: "DELETE" });
+                if (!res.ok) throw new Error(await res.text());
+                cargarProductos();
+            } catch(err) {
+                console.error("Error al eliminar producto:", err);
+                alert("Error al eliminar producto: " + err.message);
+            }
+        }
+    }
+
+    // Cargar tabla al iniciar
+    cargarProductos();
+</script>
+</body>
+</html>
